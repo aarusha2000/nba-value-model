@@ -59,6 +59,8 @@ svg.chart{display:block;width:100%;overflow:visible}
 .pr{padding:18px 0 20px;border-top:1px solid var(--l);display:grid;gap:9px}.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px;font-size:21px;letter-spacing:-.02em}.by{font-size:16px;color:var(--g);letter-spacing:0}.by b{font-size:23px;font-weight:600;color:#fff;letter-spacing:-.03em}
 .pb{display:grid;grid-template-columns:48px minmax(0,1fr) 66px;gap:12px;align-items:center;font-size:15px;color:var(--g)}.pb span:last-child{text-align:right;color:#fff}.pb i{position:relative;height:14px}.pb u{position:absolute;top:0;bottom:0;left:0;text-decoration:none;border-radius:2px}
 .pay{border:1.5px solid #b5b5b5}.wor{background:#7d7d7d}.gain{background:#fff;box-shadow:0 0 16px rgba(255,255,255,.55)}.ex{border:1.5px solid #fff;background:repeating-linear-gradient(115deg,#fff 0 3px,#000 3px 8px)}
+.ro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) auto;gap:16px 32px;align-items:center;padding:24px 0;border-top:1px solid var(--l)}.ro h3{font-size:26px}.ro .eg{font-size:15px;color:#8f8f8f}.ro strong{font-size:clamp(34px,4.4vw,62px);font-weight:600;letter-spacing:-.05em;line-height:1}.ro strong .g{font-size:16px;font-weight:400;letter-spacing:0}.wins{display:flex;flex-wrap:wrap;gap:8px}.wins svg{width:clamp(34px,4.4vw,58px);display:block}
+@media(max-width:700px){.ro{grid-template-columns:minmax(0,1fr) auto}.ro>div:first-child{grid-column:1/-1}}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:18px}
 th,td{padding:14px 12px 14px 0;border-top:1px solid var(--l);text-align:right;white-space:nowrap}thead th{border:0;font-weight:400;color:var(--g);font-size:15px}
 th:first-child,td:first-child,.L{text-align:left!important}td:first-child{font-size:19px;letter-spacing:-.02em}
@@ -86,12 +88,12 @@ const long = {month:'long', day:'numeric', year:'numeric'}, nick = n => n.endsWi
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const PAGES = [['home','Tipoff'],['predictions','Predictions'],['players','Players'],['method','Method']];
 let D, page = 0, busy = false, timer = 0;
-const S = {season:'', team:'', d:0, sort:'p', q:'', role:'', psort:'value', pdir:1};
+const S = {season:'', team:'', d:0, sort:'p', q:'', role:'', psort:'value', pdir:1, vs:''};
 const season = () => D.seasons[S.season], team = () => season().teams.find(t => t.name === S.team) || season().teams[0], last = () => season().teams[0].p.length - 1;
 const mean = (a, k) => a.reduce((s, x) => s + x[k], 0) / a.length, opts = (l, on) => l.map(x => `<option${x === on ? ' selected' : ''}>${esc(x)}</option>`).join('');
 /* Box scores miss most of what these two roles do, so they stay out of the overpaid headlines */
-const SHAKY = ['Rim protector', 'Perimeter defender'], vets = () => D.players.filter(p => !p.rookie);
-const over = n => vets().filter(p => !SHAKY.includes(p.role)).sort((a, b) => a.value - b.value).slice(0, n), under = n => vets().sort((a, b) => b.value - a.value).slice(0, n);
+const SHAKY = ['Rim protector', 'Perimeter defender'], vets = (s = S.vs) => D.values[s].filter(p => !p.rookie);
+const over = (n, s) => vets(s).filter(p => !SHAKY.includes(p.role)).sort((a, b) => a.value - b.value).slice(0, n), under = (n, s) => vets(s).sort((a, b) => b.value - a.value).slice(0, n);
 
 /* ---------- the line-drawn ball: logo and swish ---------- */
 const SEAMS = [t => [Math.cos(t), Math.sin(t), 0], t => [0, Math.cos(t), Math.sin(t)], ...[1, -1].map(s => t => [s * (.62 + .22 * Math.cos(2 * t)), .86 * Math.cos(t), Math.sin(t)])].map(f => Array.from({length: 65}, (_, i) => { const p = f(i / 64 * Math.PI * 2), n = Math.hypot(...p); return p.map(v => v / n); }));
@@ -145,7 +147,7 @@ addEventListener('scroll', () => $('#bar').classList.toggle('solid', scrollY > i
 /* ---------- shared pieces ---------- */
 const teamSel = id => `<label for="${id}">Team<select id="${id}">${opts(season().teams.map(t => t.name), S.team)}</select></label>`;
 const slider = () => `<div><label for="date" id="dlabel" class="g"></label><div class="slide"><input id="date" type="range" min="0"><button class="btn o" id="play" type="button">Play</button></div></div>`;
-const pairs = (list, isOver) => { const m = Math.max(...vets().map(p => Math.max(p.salary, p.salary + p.value))); return list.map(p => { const worth = Math.max(0, p.salary + p.value), pay = p.salary / m * 100, w = worth / m * 100;
+const pairs = (list, isOver) => { const m = Math.max(...under(1).concat(vets()).map(p => Math.max(p.salary, p.salary + p.value))); return list.map(p => { const worth = Math.max(0, p.salary + p.value), pay = p.salary / m * 100, w = worth / m * 100;
   return `<div class="pr"><div class="ph"><span>${esc(p.name)}</span><span class="by">${isOver ? 'Overpaid' : 'Underpaid'} by <b>${money(Math.abs(p.value))}</b></span></div>
   <div class="pb"><span>Paid</span><i><u class="pay" style="width:${pay}%"></u>${isOver ? `<u class="ex" style="left:${w}%;width:${pay - w}%"></u>` : ''}</i><span>${money(p.salary)}</span></div>
   <div class="pb"><span>Worth</span><i><u class="wor" style="width:${w}%"></u>${isOver ? '' : `<u class="gain" style="left:${pay}%;width:${w - pay}%"></u>`}</i><span>${money(worth)}</span></div></div>`; }).join(''); };
@@ -178,14 +180,14 @@ function standings() {
 const VIEW = [
 () => {
   S.season = D.now; S.d = last(); const top = [...season().teams].sort((a, b) => b.p[S.d] - a.p[S.d]); if (!season().teams.some(t => t.name === S.team)) S.team = top[0].name;
-  const m = mean(D.vegas, 'model'), v = mean(D.vegas, 'vegas'), a5 = D.accuracy[0], b = under(1)[0];
+  const m = mean(D.vegas, 'model'), v = mean(D.vegas, 'vegas'), a5 = D.accuracy[0], b = under(1, D.full)[0];
   main.innerHTML = `<section class="hero"><canvas id="hero" aria-hidden="true"></canvas><h1>Tipoff</h1><div class="foot"><div><b>${esc(nick(top[0].name))}, ${Math.round(top[0].p[S.d])} wins</b><span class="g">Top prediction in the NBA through ${esc(day(D.updated, 0))}</span></div><a class="btn" href="#predictions">See every team</a></div></section>
   <section class="sec"><div class="lead"><div class="team" id="tname"></div><div class="ctl">${teamSel('team')}<button class="btn o" id="nextteam" type="button">Next team</button></div></div>
   <div class="roll" id="roll" role="img">${[0, 1].map(() => `<span><i>${[...'0123456789'].map(d => `<b>${d}</b>`).join('')}</i></span>`).join('')}</div>
   <div class="facts" id="facts"></div>${slider()}</section>
   <section class="sec"><h2>${(m - v).toFixed(2)} wins behind Vegas</h2><p>Across ${D.vegas.length} seasons, sportsbooks missed each team's record by ${v.toFixed(2)} wins on average. This model missed by ${m.toFixed(2)}, using only public stats.</p>
   <div class="two"><div class="stack"><div class="giant" style="font-size:clamp(84px,14vw,230px)">${a5.model.toFixed(1)}</div><p>Average miss, in wins, five games into a season.</p></div><div class="stack"><div class="giant" style="font-size:clamp(84px,14vw,230px);color:#000;-webkit-text-stroke:2px #fff">${a5.pace.toFixed(1)}</div><p>The same miss if you trust the team's record alone.</p></div></div></section>
-  <section class="sec"><h2>${esc(b.name)} played like a ${money(b.salary + b.value).replace(/\.\dM/, 'M')} man</h2><p>He made ${money(b.salary)} in 2025-26. The league caps what any player can earn, so stars this good are always a bargain.</p><div><a class="btn o" href="#players">See who was worth it</a></div></section>` + end();
+  <section class="sec"><h2>${esc(b.name)} played like a ${money(b.salary + b.value).replace(/\.\dM/, 'M')} man</h2><p>He made ${money(b.salary)} in ${D.full}. The league caps what any player can earn, so stars this good are always a bargain.</p><div><a class="btn o" href="#players">See who was worth it</a></div></section>` + end();
   startHero(); draw();
 },
 () => {
@@ -194,13 +196,14 @@ const VIEW = [
   <section class="sec"><h2 id="shead"></h2><div class="wrap"><table id="standings"></table></div></section>` + end(); draw();
 },
 () => {
-  const w = over(1)[0];
-  main.innerHTML = `<section class="sec first"><h1>${esc(w.name)} was overpaid by</h1><div class="giant">${money(-w.value)}</div><p>He made ${money(w.salary)} in 2025-26. The model compares every salary with the wins a player added, and doesn't count missed games against anyone.</p></section>
-  <section class="sec"><h2>${vets().length} players, one dot each</h2><p>Players with at least 200 minutes in 2025-26 and a known salary. Rookie deals are left out, because league rules set that pay.</p><div class="dots"><canvas id="dots" role="img" aria-label="Scatter plot of salary against value above or below pay for every rated player. The table below has the same numbers."></canvas></div><div class="tip" id="tip" aria-live="polite"></div></section>
-  <section class="sec"><div class="two"><div class="stack"><h2>Underpaid</h2><p>He made less than his play was worth. The bright part is what his team got for free.</p><div>${pairs(under(8))}</div></div><div class="stack"><h2>Overpaid</h2><p>He made more than his play was worth. The striped part is the money his team lost.</p><div>${pairs(over(8), true)}</div></div></div><p>All bars use the same scale. "Worth" is the model's estimate, and it runs high for stars because the league caps what anyone can earn.</p><p>Rookie deals are left out of both lists. Rim protectors and perimeter defenders are left out of the overpaid list, because the model can't see most of their defense.</p></section>
+  const ex = role => D.values[D.full].filter(p => p.role === role).sort((a, b) => b.salary - a.salary).slice(0, 3).map(p => p.name).join(', ');
+  const WHAT = {'Primary creator':'Runs the offense and takes the hardest shots','Lead guard':'Brings the ball up, passes and scores','Rim protector':'Guards the basket and rebounds','Combo forward':'Does a bit of everything at forward','Spot-up shooter':'Waits for the pass and shoots threes','Perimeter defender':'Guards the other team\'s best scorers'};
+  main.innerHTML = `<section class="sec first"><div class="ctl"><label for="vseason">Season<select id="vseason">${Object.keys(D.values).reverse().map(x => `<option value="${x}"${x === S.vs ? ' selected' : ''}>${x}${x === D.now ? ' so far' : ''}</option>`).join('')}</select></label></div><h1 id="vh"></h1><div class="giant" id="vg"></div><p id="vp"></p></section>
+  <section class="sec"><div class="lead"><h2 id="vc"></h2><button class="btn o" id="vplay" type="button">Play every season</button></div><p id="vn"></p><div class="dots"><canvas id="dots" role="img" aria-label="Scatter plot of salary against value above or below pay for every rated player. The table below has the same numbers."></canvas></div><div class="tip" id="tip"></div></section>
+  <section class="sec"><div class="two"><div class="stack"><h2>Underpaid</h2><p>He made less than his play was worth. The bright part is what his team got for free.</p><div id="lu"></div></div><div class="stack"><h2>Overpaid</h2><p>He made more than his play was worth. The striped part is the money his team lost.</p><div id="lo"></div></div></div><p>All bars use the same scale. "Worth" is the model's estimate, and it runs high for stars because the league caps what anyone can earn. Rookie deals are left out of both lists. Rim protectors and perimeter defenders are left out of the overpaid list, because the model can't see most of their defense.</p></section>
   <section class="sec"><div class="lead"><h2>Look up a player</h2><div class="ctl"><label for="q">Name<input type="search" id="q" value="${esc(S.q)}" autocomplete="off"></label><label for="role">Role<select id="role">${opts(['All roles', ...D.roles.map(r => r.role)], S.role || 'All roles')}</select></label></div></div><div class="wrap"><table id="ptable"></table></div><p id="pcount" aria-live="polite"></p></section>
-  <section class="sec"><h2>${esc(D.roles[0].role)}s are hardest to replace</h2><p>Wins lost when a cheap player takes over the same role for a starter's season.</p><div>${D.roles.map((r, i) => `<div class="r"><span>${esc(r.role)}</span><span>${r.gap.toFixed(1)}</span><u style="width:${r.gap / D.roles[0].gap * 100}%"></u></div>`).join('')}</div></section>` + end();
-  players(); dots();
+  <section class="sec"><h2>Lose your starter, sign someone cheap. How many wins go?</h2><p>Each ball is one win a team loses over a season. More balls means that kind of player is harder to replace, so he's worth paying for.</p><div>${D.roles.map(r => `<div class="ro"><div><h3>${esc(r.role)}</h3><p>${WHAT[r.role] || ''}</p><p class="eg">Like ${esc(ex(r.role))}</p></div><div class="wins" role="img" aria-label="${r.gap.toFixed(1)} wins lost">${Array.from({length: Math.ceil(r.gap)}, (_, k) => `<svg viewBox="0 0 34 34" style="clip-path:inset(0 ${(1 - clamp(r.gap - k, 0, 1)) * 100}% 0 0)" fill="none" stroke="#000" stroke-width="1.6" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#fff" stroke="none"/><path d="M1 17h32M17 1v32M6 5.500c6 7 6 16 0 23M28 5.500c-6 7-6 16 0 23"/></svg>`).join('')}</div><strong>${r.gap.toFixed(1)}<span class="g"> wins</span></strong></div>`).join('')}</div><p>"Cheap" means the bottom quarter of salaries. Averages use every season since 2015-16. Only about 12 cheap primary creators appear in all that time, so read that number as rough.</p></section>` + end();
+  dots(); value();
 },
 () => {
   const steps = [['Rate','Box score rates, shooting value and shot defense become one number: wins added.'],['Sort','Clustering puts 5,062 player seasons into six roles by how they play, not their listed position.'],['Price','Each season sets its own price per win. Pay above that counts as overpaid.'],['Predict',`Last season's ratings and record give a preseason number. After ${D.seasons[D.now].k} games, the record counts just as much.`]];
@@ -212,30 +215,44 @@ const VIEW = [
   <section class="sec"><h2>Every version I tested</h2><p>Average preseason miss in wins per team, 2016-17 to 2024-25.</p><div class="wrap"><table><thead><tr><th scope="col">Version</th><th scope="col">Miss</th><th scope="col" class="L" style="padding-left:28px">Result</th></tr></thead><tbody>${tried.map(r => `<tr${r[2] === 'In use' ? ' style="font-weight:600"' : ''}><td>${r[0]}</td><td>${r[1]}</td><td class="L" style="padding-left:28px">${r[2]}</td></tr>`).join('')}</tbody></table></div></section>
   <section class="sec"><h2>What it can't see</h2><p style="font-size:20px">Shot difficulty, help defense, and stars coming back from injury. In 2025-26, the preseason model missed by 9.07 wins per team, against 7.47 for Vegas. Rosters use the first 30 days of each season, a small head start on preseason Vegas lines.</p></section>` + end();
 }];
+let glideTo = null;
+function value() {
+  const w = over(1)[0], now = S.vs === D.now;
+  $('#vh').textContent = `${w.name} ${now ? 'is' : 'was'} overpaid by`; $('#vg').textContent = money(-w.value);
+  $('#vp').textContent = `He ${now ? 'makes' : 'made'} ${money(w.salary)} in ${S.vs}. The model compares every salary with the wins a player added, and doesn't count missed games against anyone.${now ? ' This season is young, so each rating is still partly last season\'s. These numbers will move.' : ''}`;
+  $('#vc').textContent = `${vets().length} players in ${S.vs}`; $('#vn').textContent = 'One dot each, for players with at least 200 minutes and a known salary. Higher means a better deal for the team. Rookie deals are left out, because league rules set that pay.';
+  $('#lu').innerHTML = pairs(under(8)); $('#lo').innerHTML = pairs(over(8), true); $('#vseason').value = S.vs; players(); glideTo?.();
+}
 const flat = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function players() {
   const C = [['name','Player'],['role','Role'],['gp','Games'],['salary','Salary'],['value','Value vs. pay']], q = flat(S.q.trim());
-  const R = D.players.filter(p => (!S.role || p.role === S.role) && (!q || flat(p.name).includes(q))).sort((a, b) => (typeof a[S.psort] === 'string' ? a[S.psort].localeCompare(b[S.psort]) : b[S.psort] - a[S.psort]) * S.pdir), c = k => k === 'role' ? ' class="L role"' : k === 'gp' ? ' class="role"' : '';
-  $('#ptable').innerHTML = '<thead><tr>' + C.map(([k, l]) => `<th scope="col"${c(k)}${S.psort === k ? ` aria-sort="${(typeof D.players[0][k] === 'string') === (S.pdir > 0) ? 'ascending' : 'descending'}"` : ''}><button type="button" data-p="${k}">${l}</button></th>`).join('') + '</tr></thead><tbody>' + (R.slice(0, 20).map(p => `<tr><td>${esc(p.name)}${p.rookie ? ' <span class="g" style="font-size:15px">rookie deal</span>' : ''}</td><td class="L role">${esc(p.role)}</td><td class="role">${p.gp}</td><td>${money(p.salary)}</td><td style="font-weight:600${p.value < 0 ? ';color:#a3a3a3' : ''}">${p.value < 0 ? '−' : '+'}${money(Math.abs(p.value))}</td></tr>`).join('') || '<tr><td colspan="5">No player matches. Try a last name.</td></tr>') + '</tbody>';
+  const R = D.values[S.vs].filter(p => (!S.role || p.role === S.role) && (!q || flat(p.name).includes(q))).sort((a, b) => (typeof a[S.psort] === 'string' ? a[S.psort].localeCompare(b[S.psort]) : b[S.psort] - a[S.psort]) * S.pdir), c = k => k === 'role' ? ' class="L role"' : k === 'gp' ? ' class="role"' : '';
+  $('#ptable').innerHTML = '<thead><tr>' + C.map(([k, l]) => `<th scope="col"${c(k)}${S.psort === k ? ` aria-sort="${(typeof D.values[S.vs][0][k] === 'string') === (S.pdir > 0) ? 'ascending' : 'descending'}"` : ''}><button type="button" data-p="${k}">${l}</button></th>`).join('') + '</tr></thead><tbody>' + (R.slice(0, 20).map(p => `<tr><td>${esc(p.name)}${p.rookie ? ' <span class="g" style="font-size:15px">rookie deal</span>' : ''}</td><td class="L role">${esc(p.role)}</td><td class="role">${p.gp}</td><td>${money(p.salary)}</td><td style="font-weight:600${p.value < 0 ? ';color:#a3a3a3' : ''}">${p.value < 0 ? '−' : '+'}${money(Math.abs(p.value))}</td></tr>`).join('') || '<tr><td colspan="5">No player matches. Try a last name.</td></tr>') + '</tbody>';
   $('#pcount').textContent = R.length > 20 ? `Showing 20 of ${R.length}. Search or sort to see others.` : `${R.length} player${R.length === 1 ? '' : 's'}`;
 }
 function dots() {
-  const cv = $('#dots'), c = cv.getContext('2d'), P = vets(); let hot = under(1)[0], pts = [];
-  const paint = () => { if (!cv.isConnected || !$('#tip')) return;
-    const k = Math.min(2, devicePixelRatio), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * k; cv.height = H * k; c.scale(k, k);
-    const mxS = Math.max(...P.map(p => p.salary)) + 3, hi = Math.max(...P.map(p => p.value)) + 8, lo = Math.min(...P.map(p => p.value)) - 8, X = v => 6 + v / mxS * (W - 16), Y = v => 12 + (hi - v) / (hi - lo) * (H - 44);
-    c.font = '15px Geist, Arial, sans-serif'; c.fillStyle = '#a3a3a3'; c.strokeStyle = '#6a6a6a'; c.beginPath(); c.moveTo(0, Y(0)); c.lineTo(W, Y(0)); c.stroke(); c.fillText('Worth more than paid', 0, 16); c.fillText('Paid more than worth', 0, H - 36); c.textAlign = 'right'; c.fillText('Higher salary', W, H - 6); c.textAlign = 'left'; c.fillText('Lower salary', 0, H - 6);
-    pts = P.map(p => ({p, x: X(p.salary), y: Y(p.value)}));
-    for (const {p, x, y} of pts) { const r = W < 600 ? 3.5 : 5; c.beginPath(); c.arc(x, y, r, 0, 7); if (p.value >= 0) { c.fillStyle = '#fff'; c.fill(); } else { c.strokeStyle = '#b5b5b5'; c.lineWidth = 1.5; c.fillStyle = '#000'; c.fill(); c.stroke(); } }
-    const h = pts.find(o => o.p === hot); if (h) { c.beginPath(); c.arc(h.x, h.y, 14, 0, 7); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
-    $('#tip').innerHTML = `${esc(hot.name)}<br><span class="g">Paid ${money(hot.salary)}, worth ${money(Math.max(0, hot.salary + hot.value))}</span>`;
+  const cv = $('#dots'), c = cv.getContext('2d'), all = Object.keys(D.values).flatMap(vets), mxS = Math.max(...all.map(p => p.salary)) + 3, hi = Math.max(...all.map(p => p.value)) + 6, lo = Math.min(...all.map(p => p.value)) - 6;
+  let hot = null, at = new Map(), from = at, to = at, t0 = 0, raf = 0;
+  const target = () => new Map(vets().map(p => [p.name, {p, s: p.salary, v: p.value, a: 1}]));
+  const paint = now => {
+    if (!cv.isConnected || !$('#tip')) return;
+    const u = still.matches ? 1 : clamp((now - t0) / 700, 0, 1), e = 1 - (1 - u) ** 3, k = Math.min(2, devicePixelRatio), W = cv.clientWidth, H = cv.clientHeight, X = v => 6 + v / mxS * (W - 16), Y = v => 24 + (hi - v) / (hi - lo) * (H - 78), rad = W < 600 ? 3.5 : 5;
+    at = new Map(); for (const [n, b] of to) { const a = from.get(n); at.set(n, a ? {p: b.p, s: a.s + (b.s - a.s) * e, v: a.v + (b.v - a.v) * e, a: 1} : {...b, a: e}); } if (u < 1) for (const [n, a] of from) if (!to.has(n)) at.set(n, {...a, a: Math.min(a.a, 1 - e), out: 1});
+    cv.width = W * k; cv.height = H * k; c.scale(k, k); c.font = '15px Geist, Arial, sans-serif'; c.fillStyle = '#a3a3a3'; c.strokeStyle = '#6a6a6a'; c.beginPath(); c.moveTo(0, Y(0)); c.lineTo(W, Y(0)); c.stroke();
+    c.fillText('Underpaid', 0, 16); c.fillText('Overpaid', 0, H - 32); c.fillText('$0', 0, H - 6); c.textAlign = 'right'; c.fillText('Salary $' + Math.round(mxS) + 'M', W, H - 6); c.textAlign = 'left';
+    for (const o of at.values()) { o.x = X(o.s); o.y = Y(o.v); c.globalAlpha = o.a; c.beginPath(); c.arc(o.x, o.y, rad, 0, 7); if (o.v >= 0) { c.fillStyle = '#fff'; c.fill(); } else { c.strokeStyle = '#b5b5b5'; c.lineWidth = 1.5; c.fillStyle = '#000'; c.fill(); c.stroke(); } } c.globalAlpha = 1;
+    const h = at.get(hot); if (h && !h.out) { c.beginPath(); c.arc(h.x, h.y, 14, 0, 7); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+    if (u < 1) raf = requestAnimationFrame(paint);
   };
-  const near = e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, d = 1600; for (const o of pts) { const q = (o.x - x) ** 2 + (o.y - y) ** 2; if (q < d) { d = q; best = o.p; } } if (best && best !== hot) { hot = best; paint(); } };
-  cv.addEventListener('pointermove', near); cv.addEventListener('pointerdown', near); const fit = new ResizeObserver(paint); fit.observe(cv); document.fonts?.ready.then(paint);
+  const tell = () => { const o = to.get(hot), p = o?.p; $('#tip').innerHTML = p ? `${esc(p.name)}, ${S.vs}<br><span class="g">Paid ${money(p.salary)}, worth ${money(Math.max(0, p.salary + p.value))}. ${p.value < 0 ? 'Overpaid' : 'Underpaid'} by ${money(Math.abs(p.value))}.</span>` : `${esc(hot)}<br><span class="g">Not on the ${S.vs} chart</span>`; };
+  glideTo = () => { from = at; to = target(); hot ??= under(1)[0].name; t0 = performance.now(); cancelAnimationFrame(raf); paint(t0); tell(); };
+  const redraw = () => { cancelAnimationFrame(raf); paint(performance.now()); };
+  const near = e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, d = 1600; for (const [n, o] of at) { const q = (o.x - x) ** 2 + (o.y - y) ** 2; if (!o.out && q < d) { d = q; best = n; } } if (best && best !== hot) { hot = best; redraw(); tell(); } };
+  cv.addEventListener('pointermove', near); cv.addEventListener('pointerdown', near); const fit = new ResizeObserver(redraw); fit.observe(cv); document.fonts?.ready.then(redraw);
 }
 
 /* ---------- the swish between pages ---------- */
-function stop() { clearInterval(timer); timer = 0; if ($('#play')) $('#play').textContent = 'Play'; }
+function stop() { clearInterval(timer); timer = 0; if ($('#vplay')) $('#vplay').textContent = 'Play every season'; if ($('#play')) $('#play').textContent = 'Play'; }
 function links() { $('#links').innerHTML = PAGES.slice(1).map(([id, l], i) => `<a href="#${id}"${i + 1 === page ? ' aria-current="page"' : ''}>${l}</a>`).join('') + '<a class="x" href="https://github.com/aarusha2000/nba-value-model">Code</a>'; $('#bar').classList.toggle('home', !page); }
 function show(i) { stop(); page = i; hero = null; links(); VIEW[i](); document.title = i ? PAGES[i][1] + ' | Tipoff' : 'Tipoff'; scrollTo(0, 0); $('#bar').classList.remove('solid'); }
 function ghost() { const y = scrollY, h = $('#hero'); if (hero) hero.draw(performance.now() / 1000); const g = main.cloneNode(true), gh = g.querySelector('#hero'), gd = g.querySelector('#dots'); for (const [a, b] of [[h, gh], [$('#dots'), gd]]) if (a && b) { b.width = a.width; b.height = a.height; b.getContext('2d').drawImage(a, 0, 0); } g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); g.setAttribute('aria-hidden', 'true'); g.inert = true; g.className = 'ghost'; g.style.top = -y + 'px'; document.body.insertBefore(g, main); return g; }
@@ -263,10 +280,11 @@ async function go() {
 addEventListener('hashchange', go);
 const hop = d => { const T = [...season().teams].sort((a, b) => b.p[S.d] - a.p[S.d]), i = T.findIndex(t => t.name === S.team); S.team = T[(i + d + T.length) % T.length].name; $('#team').value = S.team; draw(); };
 main.addEventListener('input', e => { if (e.target.id === 'date') { stop(); S.d = +e.target.value; draw(true); } if (e.target.id === 'q') { S.q = e.target.value; players(); } });
-main.addEventListener('change', e => { const id = e.target.id; if (id === 'team') { S.team = e.target.value; draw(); } if (id === 'season') { stop(); S.season = e.target.value; S.d = last(); draw(); } if (id === 'role') { S.role = e.target.selectedIndex ? e.target.value : ''; players(); } });
+main.addEventListener('change', e => { const id = e.target.id; if (id === 'team') { S.team = e.target.value; draw(); } if (id === 'season') { stop(); S.season = e.target.value; S.d = last(); draw(); } if (id === 'vseason') { stop(); S.vs = e.target.value; value(); } if (id === 'role') { S.role = e.target.selectedIndex ? e.target.value : ''; players(); } });
 main.addEventListener('click', e => {
   const b = e.target.closest('button'), r = e.target.closest('tr[data-t]');
   if (b?.id === 'nextteam') hop(1);
+  else if (b?.id === 'vplay') { if (timer) return stop(); const K = Object.keys(D.values); let i = K.indexOf(S.vs); if (i >= K.length - 1) i = -1; const next = () => { S.vs = K[++i]; value(); if (i >= K.length - 1) stop(); }; b.textContent = 'Pause'; timer = setInterval(next, 1500); next(); }
   else if (b?.dataset.s) { S.sort = b.dataset.s; standings(); $(`[data-s="${S.sort}"]`).focus(); }
   else if (b?.dataset.p) { S.pdir = S.psort === b.dataset.p ? -S.pdir : 1; S.psort = b.dataset.p; players(); $(`[data-p="${S.psort}"]`).focus(); }
   else if (r) { S.team = r.dataset.t; $('#team').value = S.team; draw(); $('#chart').scrollIntoView({block: 'center', behavior: still.matches ? 'auto' : 'smooth'}); }
@@ -275,7 +293,9 @@ main.addEventListener('click', e => {
 let sx = null; main.addEventListener('pointerdown', e => sx = e.target.closest('.roll') ? e.clientX : null); addEventListener('pointerup', e => { if (sx == null) return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 40) hop(d < 0 ? 1 : -1); });
 let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if ($('#chart')) chart(); if (hero && still.matches) hero.draw(4); }); });
 links(); requestAnimationFrame(tick);
-fetch('data.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { D = d; S.season = D.now; S.d = last(); show(Math.max(0, PAGES.findIndex(p => '#' + p[0] === location.hash))); })
+fetch('data.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { D = d; D.full = D.vegas[D.vegas.length - 1].season;
+  D.values = D.values ? Object.fromEntries(Object.keys(D.values).sort().map(k => [k, D.values[k].map(([name, role, gp, salary, value, rookie]) => ({name, role, gp, salary, value, rookie: !!rookie}))])) : {[D.full]: D.players};
+  S.vs = D.full; S.season = D.now; S.d = last(); show(Math.max(0, PAGES.findIndex(p => '#' + p[0] === location.hash))); })
 .catch(err => { console.error(err); $('#wait').textContent = location.protocol === 'file:' ? 'Open this page through a local server so it can read data.json.' : 'The predictions did not load. Refresh the page to try again.'; });
 }
 </script>
