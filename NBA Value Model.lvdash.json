@@ -1,0 +1,420 @@
+{
+  "datasets": [
+    {
+      "name": "1dc6fe99",
+      "displayName": "teams_now",
+      "queryLines": [
+        "SELECT TEAM_NAME, CONCAT(WINS, '-', LOSSES) AS RECORD,\n",
+        "  ROUND(PREDICTED_WINS, 1) AS PREDICTED_WINS,\n",
+        "  ROUND(PRESEASON_WINS, 1) AS PRESEASON_WINS,\n",
+        "  ROUND(VEGAS_WINS, 1) AS VEGAS_WINS\n",
+        "FROM workspace.nba.gold_daily_predictions\n",
+        "WHERE DATE = (SELECT MAX(DATE) FROM workspace.nba.gold_daily_predictions)\n",
+        "ORDER BY PREDICTED_WINS DESC"
+      ]
+    },
+    {
+      "name": "6e5488fc",
+      "displayName": "team_path",
+      "queryLines": [
+        "SELECT DATE, TEAM_NAME, PREDICTED_WINS\n",
+        "FROM workspace.nba.gold_daily_predictions\n",
+        "WHERE SEASON = '2026-27'"
+      ]
+    },
+    {
+      "name": "eac50ad2",
+      "displayName": "vegas",
+      "queryLines": [
+        "SELECT SEASON, 'My model' AS SOURCE, AVG(ABS(PREDICTED_WIN_PCT - WIN_PCT)) * 82 AS AVG_MISS\n",
+        "FROM workspace.nba.gold_team_predictions GROUP BY SEASON\n",
+        "UNION ALL\n",
+        "SELECT SEASON, 'Vegas' AS SOURCE, AVG(ABS(VEGAS_WIN_PCT - WIN_PCT)) * 82 AS AVG_MISS\n",
+        "FROM workspace.nba.gold_team_predictions GROUP BY SEASON"
+      ]
+    },
+    {
+      "name": "d2420ed2",
+      "displayName": "players",
+      "queryLines": [
+        "SELECT PLAYER_NAME, ROLE, GP,\n",
+        "  ROUND(SALARY / 1e6, 1) AS SALARY_M,\n",
+        "  ROUND(SURPLUS_WHEN_PLAYING / 1e6, 1) AS VALUE_VS_PAY_M\n",
+        "FROM workspace.nba.gold_player_value\n",
+        "WHERE SEASON = '2025-26' AND NOT ROOKIE_DEAL"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "f0f70dcf",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "predicted-wins-2026-27",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "1dc6fe99",
+                  "fields": [
+                    {
+                      "name": "TEAM_NAME",
+                      "expression": "`TEAM_NAME`"
+                    },
+                    {
+                      "name": "RECORD",
+                      "expression": "`RECORD`"
+                    },
+                    {
+                      "name": "PREDICTED_WINS",
+                      "expression": "`PREDICTED_WINS`"
+                    },
+                    {
+                      "name": "PRESEASON_WINS",
+                      "expression": "`PRESEASON_WINS`"
+                    },
+                    {
+                      "name": "VEGAS_WINS",
+                      "expression": "`VEGAS_WINS`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "`PREDICTED_WINS`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Predicted wins, 2026-27",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "TEAM_NAME"
+                  },
+                  {
+                    "fieldName": "RECORD"
+                  },
+                  {
+                    "fieldName": "PREDICTED_WINS"
+                  },
+                  {
+                    "fieldName": "PRESEASON_WINS"
+                  },
+                  {
+                    "fieldName": "VEGAS_WINS"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 2
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "prediction-changed-2026-27",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "6e5488fc",
+                  "fields": [
+                    {
+                      "name": "TEAM_NAME",
+                      "expression": "`TEAM_NAME`"
+                    },
+                    {
+                      "name": "daily(DATE)",
+                      "expression": "DATE_TRUNC(\"DAY\", `DATE`)"
+                    },
+                    {
+                      "name": "avg(PREDICTED_WINS)",
+                      "expression": "AVG(`PREDICTED_WINS`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "How each prediction changed, 2026-27",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(DATE)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(PREDICTED_WINS)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "TEAM_NAME",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "variables": []
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "average-miss-wins-model-vegas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "eac50ad2",
+                  "fields": [
+                    {
+                      "name": "SOURCE",
+                      "expression": "`SOURCE`"
+                    },
+                    {
+                      "name": "SEASON",
+                      "expression": "`SEASON`"
+                    },
+                    {
+                      "name": "avg(AVG_MISS)",
+                      "expression": "AVG(`AVG_MISS`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Average miss in wins: my model vs. Vegas",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "SEASON",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(AVG_MISS)",
+                  "displayName": "Average miss (wins)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "SOURCE",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pick-teams",
+            "queries": [
+              {
+                "name": "dashboards/01f203077afc1439a00a050c0b43d697/datasets/01f2030a8d0b185eba51db8f0b522d60_TEAM_NAME",
+                "query": {
+                  "datasetName": "6e5488fc",
+                  "fields": [
+                    {
+                      "name": "TEAM_NAME",
+                      "expression": "`TEAM_NAME`"
+                    },
+                    {
+                      "name": "TEAM_NAME_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Pick Teams",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "TEAM_NAME",
+                    "queryName": "dashboards/01f203077afc1439a00a050c0b43d697/datasets/01f2030a8d0b185eba51db8f0b522d60_TEAM_NAME"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "value-vs-pay-playing-2025-26-m",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d2420ed2",
+                  "fields": [
+                    {
+                      "name": "ROLE",
+                      "expression": "`ROLE`"
+                    },
+                    {
+                      "name": "PLAYER_NAME",
+                      "expression": "`PLAYER_NAME`"
+                    },
+                    {
+                      "name": "SALARY_M",
+                      "expression": "`SALARY_M`"
+                    },
+                    {
+                      "name": "VALUE_VS_PAY_M",
+                      "expression": "`VALUE_VS_PAY_M`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Value vs. pay when playing, 2025-26 ($M)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "SALARY_M",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "VALUE_VS_PAY_M",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "ROLE",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "PLAYER_NAME"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
