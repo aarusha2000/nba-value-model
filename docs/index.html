@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Value Model</title>
+<meta name="description" content="NBA win predictions for every team on every date since 2016, plus which players were worth their pay. Built by Aarush Arun.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<style>
+:root{--navy:#0f1f3d;--navy2:#24375c;--orange:#ff7a2f;--rust:#b8430a;--bg:#e6ebf3;--mute:#526079;--pale:#c3cfe3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--navy);color:var(--navy);font:16px/1.45 Outfit,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,4vw,52px);line-height:1.05;font-weight:600;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.2;font-weight:500}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.shell{display:flex;min-height:100vh}
+nav{flex:0 0 232px;padding:28px 20px;color:#fff;display:flex;flex-direction:column;gap:28px}
+.brand{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600;line-height:1.15}
+.brand svg{flex:none;transition:transform .75s ease-in-out}
+.links{display:flex;flex-direction:column;gap:4px}
+.links a{display:flex;align-items:center;min-height:48px;padding:0 18px;border-radius:24px;color:#dbe4f3;text-decoration:none;font-weight:500}
+.links a:hover{background:var(--navy2)}
+.links a[aria-current=page]{background:#fff;color:var(--navy)}
+.repo{padding:20px;border-radius:24px;background:var(--orange);color:var(--navy);display:grid;gap:12px;font-size:15px}
+.repo b{font-size:20px;line-height:1.15;font-weight:600}
+.repo a{display:grid;place-items:center;min-height:46px;border-radius:23px;background:var(--navy);color:#fff;text-decoration:none;font-weight:500}
+.stage{flex:1;overflow:clip;perspective:1800px;perspective-origin:50% 420px}
+main{min-height:100%;padding:clamp(20px,3vw,40px);background:var(--bg);border-radius:32px 0 0 32px;transform-origin:50% 420px;display:grid;gap:16px;align-content:start}
+main:focus{outline:none}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px;padding-bottom:12px}
+header>div:first-child{flex:1 1 420px}
+header p{margin-top:8px;font-size:18px;color:#43536f;max-width:62ch}
+.pill{padding:10px 18px;border-radius:22px;background:#fff;font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.card{padding:24px;border-radius:28px;background:#fff;display:grid;gap:14px;align-content:start}
+.dark{background:var(--navy);color:#fff;gap:20px;padding:clamp(20px,2.5vw,32px)}
+.lift{transition:transform .25s ease-out,box-shadow .25s ease-out}
+.lift:hover{transform:perspective(900px) translateY(-6px) rotateX(3deg);box-shadow:0 18px 30px rgba(15,31,61,.16)}
+.stat{gap:2px}.stat strong{font-size:46px;line-height:1.15;font-weight:500}.stat span{font-size:17px;color:var(--mute)}
+.note{font-size:15px;color:var(--mute)}.dark .note{color:var(--pale)}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
+.ctl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.dark .ctl label{color:var(--pale)}
+select,input[type=search]{min-height:46px;padding:0 16px;border:1px solid #8a97ad;border-radius:23px;background:#fff;color:var(--navy);font-size:16px;max-width:100%}
+.dark select{background:var(--navy2);color:#fff;border-color:#5d7097}
+.big{display:flex;flex-wrap:wrap;gap:14px 44px}
+.big strong{display:block;font-size:42px;line-height:1.1;font-weight:500}.big div:first-child strong{color:#ff8a3d}.big span{color:var(--pale)}
+.slide{display:flex;align-items:center;gap:14px}
+.slide input{flex:1;height:44px;margin:0;accent-color:var(--orange)}
+.play{flex:none;min-height:46px;min-width:88px;border:0;border-radius:23px;background:var(--orange);color:var(--navy);font-weight:500}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 10px;border-bottom:1px solid #dfe5ee;text-align:right;white-space:nowrap}
+th:first-child,td:first-child,.l{text-align:left!important}
+td:first-child{font-weight:500}
+tbody tr:last-child td{border-bottom:0}
+thead th{font-weight:500;color:var(--mute)}
+thead button{border:0;background:none;padding:8px 0;font-weight:500;color:inherit}
+th[aria-sort] button{color:var(--navy);text-decoration:underline;text-underline-offset:4px}
+tbody tr[data-t]{cursor:pointer}tbody tr[data-t]:hover,tr.on{background:#f2f5fa}
+.hot{font-weight:600;color:var(--rust)}
+.up{color:#1c5fb0;font-weight:600}.down{color:var(--rust);font-weight:600}
+.bar{display:grid;gap:6px}.bar div{display:flex;justify-content:space-between;gap:12px;font-weight:500}
+.track{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}.track i{display:block;height:100%;border-radius:7px;background:var(--orange)}
+.track i.n{background:var(--navy)}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:8px;background:var(--c)}
+@media(max-width:860px){.shell{display:block}nav{padding:18px 16px;gap:14px}.links{flex-direction:row;overflow-x:auto}.links a{flex:none;min-height:44px}.repo{display:none}main{border-radius:28px 28px 0 0}th,td{padding:11px 7px;font-size:15px}.big{gap:12px 28px}.big strong{font-size:34px}}
+@media(prefers-reduced-motion:reduce){.lift,.lift:hover,.brand svg{transition:none;transform:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Main">
+<div class="brand"><svg id="ball" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#0f1f3d" stroke-width="2" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ff7a2f" stroke="none"/><path d="M1 17h32M17 1v32M6 5.500c6 7 6 16 0 23M28 5.500c-6 7-6 16 0 23"/></svg>NBA Value Model</div>
+<div class="links" id="links"></div>
+<div class="repo"><b>See how it was built</b>Notebooks, data pipeline and every idea I rejected.<a href="https://github.com/aarusha2000/nba-value-model">View on GitHub</a></div>
+</nav>
+<div class="stage"><main id="main" tabindex="-1"><header><div><h1>NBA Value Model</h1><p id="wait">Loading predictions…</p></div></header></main></div>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s), main = $('#main');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const f1 = x => x == null ? '–' : x.toFixed(1);
+const day = (start, i, o = {month:'short', day:'numeric'}) => { const [y,m,d] = start.split('-').map(Number); return new Date(y, m-1, d+i).toLocaleDateString('en-US', o); };
+const long = {month:'long', day:'numeric', year:'numeric'};
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let D, page = 0, turns = 0, busy = false, timer = 0;
+const S = {season:'', team:'', d:0, sort:'p', q:'', role:'', psort:'value', pdir:1};
+
+const PAGES = [['home','Home'],['predictions','Predictions'],['players','Player values'],['method','How it works']];
+const season = () => D.seasons[S.season];
+const team = () => season().teams.find(t => t.name === S.team) || season().teams[0];
+const last = () => season().teams[0].p.length - 1;
+const mean = (a, k) => a.reduce((s, x) => s + x[k], 0) / a.length;
+const head = (t, p) => `<header><div><h1>${esc(t)}</h1><p>${esc(p)}</p></div><div class="pill">Data through ${esc(day(D.updated, 0, long))}</div></header>`;
+const opts = (list, on) => list.map(x => `<option${x === on ? ' selected' : ''}>${esc(x)}</option>`).join('');
+
+/* ---------- shared pieces ---------- */
+const chartCard = () => `<section class="card dark" aria-labelledby="hc">
+<div class="row"><h2 id="hc">How the prediction moves</h2><div class="ctl">
+<label for="season">Season<select id="season">${opts(Object.keys(D.seasons).reverse(), S.season)}</select></label>
+<label for="team">Team<select id="team">${opts(season().teams.map(t => t.name), S.team)}</select></label></div></div>
+<div class="big" id="big" aria-live="off"></div>
+<svg class="chart" id="chart" role="img"></svg>
+<div><label for="date" id="dlabel"></label><div class="slide"><button class="play" id="play" type="button">Play</button><input id="date" type="range" min="0"></div></div>
+<p class="note" id="cnote"></p></section>`;
+
+function draw() {
+  const s = season(), t = team(), n = last(), W = 1000, H = 300, L = 46, all = [...t.p, t.pre, t.vegas].concat(t.final ?? []);
+  const lo = Math.floor((Math.min(...all) - 3) / 10) * 10, hi = Math.ceil((Math.max(...all) + 3) / 10) * 10;
+  const x = i => L + i / n * (W - L - 14), y = v => H - 34 - (v - lo) / (hi - lo) * (H - 50);
+  const path = k => t.p.slice(0, k + 1).map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+  let g = '';
+  for (let v = lo; v <= hi; v += 10) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#2c4168"/><text x="0" y="${y(v)+6}" fill="#c3cfe3" font-size="17">${v}</text>`;
+  for (let k = 0; k < 4; k++) { const i = Math.round(n * k / 3); g += `<text x="${x(i)}" y="${H-4}" fill="#c3cfe3" font-size="17" text-anchor="${k === 3 ? 'end' : k ? 'middle' : 'start'}">${day(s.start, i)}</text>`; }
+  $('#chart').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  $('#chart').setAttribute('aria-label', `${t.name}: predicted ${f1(t.pre)} wins before the season and ${f1(t.p[S.d])} on ${day(s.start, S.d)}. Vegas line ${f1(t.vegas)}.`);
+  $('#chart').innerHTML = g + `<line x1="${L}" x2="${W}" y1="${y(t.vegas)}" y2="${y(t.vegas)}" stroke="#fff" stroke-width="2" stroke-dasharray="3 8" stroke-linecap="round"/>`
+    + `<path d="${path(n)}" fill="none" stroke="#5d7097" stroke-width="3"/><path d="${path(S.d)}" fill="none" stroke="#ff7a2f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`
+    + `<circle cx="${x(S.d)}" cy="${y(t.p[S.d])}" r="10" fill="#ff7a2f" stroke="#fff" stroke-width="4"/>`;
+  $('#big').innerHTML = [[f1(t.p[S.d]), 'Predicted wins'], [t.w[S.d] + '-' + t.l[S.d], 'Record'], [f1(t.pre), 'Preseason prediction'], [f1(t.vegas), 'Vegas preseason line']]
+    .concat(t.final == null ? [] : [[t.final.toFixed(0), 'Final wins']]).map(([a, b]) => `<div><strong>${a}</strong><span>${b}</span></div>`).join('');
+  $('#date').max = n; $('#date').value = S.d;
+  $('#date').setAttribute('aria-valuetext', day(s.start, S.d, long));
+  $('#dlabel').textContent = 'Drag to any date: ' + day(s.start, S.d, long);
+  $('#cnote').textContent = 'Dotted line: Vegas preseason line. ' + (t.final == null ? '' : 'Earlier seasons show what the model would have said, since I built it in December 2026.');
+  if ($('#standings')) standings();
+}
+function standings() {
+  const s = season(), i = S.d, C = [['name','Team'],['rec','Record'],['pre','Preseason'],['vegas','Vegas'],['p','Predicted']];
+  if (s.teams[0].final != null) C.push(['final','Final']);
+  if (!C.some(c => c[0] === S.sort)) S.sort = 'p';
+  const val = (t, k) => k === 'p' ? t.p[i] : k === 'rec' ? t.w[i] / (t.w[i] + t.l[i] || 1) : t[k];
+  const rows = [...s.teams].sort((a, b) => S.sort === 'name' ? a.name.localeCompare(b.name) : val(b, S.sort) - val(a, S.sort));
+  $('#shead').textContent = 'Every team on ' + day(s.start, i, long);
+  $('#standings').innerHTML = '<thead><tr>' + C.map(([k, l]) => `<th scope="col"${S.sort === k ? ` aria-sort="${k === 'name' ? 'ascending' : 'descending'}"` : ''}><button type="button" data-s="${k}">${l}</button></th>`).join('')
+    + '</tr></thead><tbody>' + rows.map(t => `<tr data-t="${esc(t.name)}"${t.name === S.team ? ' class="on"' : ''}>` + C.map(([k]) =>
+      k === 'name' ? `<td>${esc(t.name)}</td>` : `<td${k === 'p' ? ' class="hot"' : ''}>${k === 'rec' ? t.w[i] + '-' + t.l[i] : k === 'final' ? t.final.toFixed(0) : f1(t[k] instanceof Array ? t[k][i] : t[k])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+}
+const bars = (list, name, val, fmt, navy) => { const m = Math.max(...list.map(val)); return list.map((x, i) => `<div class="bar"><div><span>${esc(name(x))}</span><span>${fmt(val(x))}</span></div><div class="track"><i${navy && i ? ' class="n"' : ''} style="width:${Math.max(2, val(x) / m * 100)}%"></i></div></div>`).join(''); };
+const vets = () => D.players.filter(p => !p.rookie);
+const over = n => vets().sort((a, b) => a.value - b.value).slice(0, n), under = n => vets().sort((a, b) => b.value - a.value).slice(0, n);
+const money = v => '$' + v.toFixed(1) + 'M';
+const overCard = n => `<section class="card"><div><h2>Most overpaid for how they played</h2><p class="note">2025-26, not counting missed games</p></div>${bars(over(n), p => p.name, p => -p.value, money)}</section>`;
+const underCard = n => `<section class="card"><div><h2>Best bargains</h2><p class="note">2025-26, rookie deals left out</p></div>${bars(under(n), p => p.name, p => p.value, money)}</section>`;
+const roleCard = () => `<section class="card"><div><h2>${esc(D.roles[0].role)}s are the hardest to replace</h2><p class="note">Wins lost when a cheap player takes over the same role for a starter's season</p></div>${bars(D.roles, r => r.role, r => r.gap, v => v.toFixed(1), true)}</section>`;
+
+/* ---------- pages ---------- */
+const VIEW = [
+() => {
+  S.season = D.now; S.d = last();
+  const top = [...season().teams].sort((a, b) => b.p[S.d] - a.p[S.d]), nick = top[0].name.endsWith('Trail Blazers') ? 'Trail Blazers' : top[0].name.split(' ').pop();
+  if (!season().teams.some(t => t.name === S.team)) S.team = top[0].name;
+  const a25 = D.accuracy.find(a => a.games === 25), m = mean(D.vegas, 'model'), v = mean(D.vegas, 'vegas');
+  main.innerHTML = head(`The ${nick} are on track for ${Math.round(top[0].p[S.d])} wins`, "Win predictions for all 30 NBA teams, built from player ratings and updated with each team's record.")
+  + `<section class="stats" aria-label="Key results">
+  <div class="card stat lift">Average miss after 25 games<strong>${a25.model.toFixed(2)} <span>wins</span></strong><p class="note">Current pace alone misses by ${a25.pace.toFixed(2)}</p></div>
+  <div class="card stat lift">Behind Vegas before the season<strong>${(m - v).toFixed(2)} <span>wins per team</span></strong><p class="note">${m.toFixed(2)} vs. ${v.toFixed(2)} across ${D.vegas.length} seasons</p></div>
+  <div class="card stat lift">Seasons you can replay<strong>${Object.keys(D.seasons).length}</strong><p class="note">Every team, every day since 2016</p></div></section>`
+  + chartCard() + `<div class="cols">${overCard(6)}${underCard(6)}</div>` + roleCard();
+  draw();
+},
+() => {
+  main.innerHTML = head('Go back to any day of the season', 'Pick a season and team, then drag the date to see what the model would have said that day.')
+  + chartCard() + `<section class="card"><div><h2 id="shead"></h2><p class="note">Click a team to see its chart, or a heading to sort.</p></div><div class="wrap"><table id="standings"></table></div></section>`;
+  draw();
+},
+() => {
+  const w = over(1)[0];
+  main.innerHTML = head(`${w.name} was paid ${money(-w.value)} more than he was worth`, 'Every 2025-26 salary compared with the value of that player\'s wins. Missed games are not held against anyone.')
+  + `<div class="cols">${overCard(8)}${underCard(8)}</div>
+  <section class="card"><div class="row"><h2>Look up a player</h2><div class="ctl"><label for="q">Name<input type="search" id="q" value="${esc(S.q)}" autocomplete="off"></label>
+  <label for="role">Role<select id="role">${opts(['All roles', ...D.roles.map(r => r.role)], S.role || 'All roles')}</select></label></div></div>
+  <div class="wrap"><table id="ptable"></table></div><p class="note" id="pcount" aria-live="polite"></p>
+  <p class="note">The model likely underrates players who create their own shots, help defenders, and rim protectors. Rookie deals are marked because league rules set that pay.</p></section>` + roleCard();
+  players();
+},
+() => {
+  const steps = [['Rate every player','Box score rates, shooting value and shot defense become one number: wins added.'],['Find his role','Clustering sorts 5,062 player seasons into six roles by how they play, not their listed position.'],['Compare play with pay','Each season sets its own price per win. A player paid above his value counts as overpaid.'],['Predict team wins',`Last season's ratings and record give a preseason number. After ${D.seasons[D.now].k} games, the record counts as much as that number.`]];
+  const tried = [['Box score only','7.33','Replaced'],['Add shot defense','7.28','Replaced'],['Learn from on-court results','7.09','Blended'],['Final blend','7.09','In use'],['Add age and injury history','7.05','Rejected: gain too small'],['Vegas preseason lines','6.52','Benchmark']];
+  const m = Math.max(...D.vegas.flatMap(v => [v.model, v.vegas]));
+  main.innerHTML = head('From box scores to wins in four steps', 'What the model does, every version I tested, and where it falls short.')
+  + `<section class="cols" aria-label="Steps">${steps.map(([h, t]) => `<div class="card lift" style="gap:8px"><h2>${h}</h2><p>${t}</p></div>`).join('')}</section>
+  <div class="cols"><section class="card"><div><h2>Vegas is still better</h2><p class="note">Average miss in wins per team. Shorter is better.</p></div><div class="key"><span style="--c:var(--orange)">My model</span><span style="--c:var(--navy)">Vegas</span></div>
+  ${D.vegas.map(v => `<div style="display:grid;grid-template-columns:76px 1fr 34px;gap:4px 10px;align-items:center"><span style="grid-row:span 2;white-space:nowrap">${v.season}</span><div class="track" style="height:10px"><i style="width:${v.model / m * 100}%"></i></div><small>${v.model.toFixed(1)}</small><div class="track" style="height:10px"><i class="n" style="width:${v.vegas / m * 100}%"></i></div><small>${v.vegas.toFixed(1)}</small></div>`).join('')}</section>
+  <section class="card"><div><h2>Most useful early in the season</h2><p class="note">Average miss in wins, 2016-17 to 2024-25</p></div><div class="wrap"><table><thead><tr><th scope="col">Games played</th><th scope="col">My model</th><th scope="col">Pace alone</th></tr></thead><tbody>${D.accuracy.map(a => `<tr><td>${a.games}</td><td class="hot">${a.model.toFixed(2)}</td><td>${a.pace.toFixed(2)}</td></tr>`).join('')}</tbody></table></div><p class="note">By midseason, a team's record tells you almost everything.</p></section></div>
+  <section class="card"><div><h2>Every version I tested</h2><p class="note">Average preseason miss in wins per team, 2016-17 to 2024-25</p></div><div class="wrap"><table><thead><tr><th scope="col">Version</th><th scope="col">Miss</th><th scope="col" class="l">Result</th></tr></thead><tbody>${tried.map(r => `<tr><td${r[2] === 'In use' ? ' class="hot"' : ''}>${r[0]}</td><td>${r[1]}</td><td class="l">${r[2]}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card dark" style="gap:10px"><h2>What it can't see</h2><p class="note" style="font-size:17px;max-width:70ch">Shot difficulty, help defense, and stars coming back from injury. In 2025-26, the preseason model missed by 9.07 wins per team, against 7.47 for Vegas. My rosters also use the first 30 days of each season, a small head start on preseason Vegas lines.</p></section>`;
+}];
+function players() {
+  const C = [['name','Player'],['role','Role'],['gp','Games'],['salary','Salary'],['value','Value vs. pay']], q = S.q.trim().toLowerCase();
+  const flat = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const rows = D.players.filter(p => (!S.role || p.role === S.role) && (!q || flat(p.name).includes(flat(q)))).sort((a, b) => (typeof a[S.psort] === 'string' ? a[S.psort].localeCompare(b[S.psort]) : b[S.psort] - a[S.psort]) * S.pdir);
+  $('#ptable').innerHTML = '<thead><tr>' + C.map(([k, l]) => `<th scope="col"${k === 'role' ? ' class="l"' : ''}${S.psort === k ? ` aria-sort="${(typeof D.players[0][k] === 'string') === (S.pdir > 0) ? 'ascending' : 'descending'}"` : ''}><button type="button" data-p="${k}">${l}</button></th>`).join('') + '</tr></thead><tbody>'
+  + (rows.slice(0, 25).map(p => `<tr><td>${esc(p.name)}${p.rookie ? ' <span class="note">rookie deal</span>' : ''}</td><td class="l">${esc(p.role)}</td><td>${p.gp}</td><td>${money(p.salary)}</td><td class="${p.value < 0 ? 'down' : 'up'}">${p.value < 0 ? '−' : '+'}${money(Math.abs(p.value))}</td></tr>`).join('') || '<tr><td colspan="5">No player matches. Try a last name.</td></tr>') + '</tbody>';
+  $('#pcount').textContent = rows.length > 25 ? `Showing 25 of ${rows.length}. Search or sort to see others.` : `${rows.length} player${rows.length === 1 ? '' : 's'}`;
+}
+
+/* ---------- movement ---------- */
+function stop() { clearInterval(timer); timer = 0; if ($('#play')) $('#play').textContent = 'Play'; }
+function links() { $('#links').innerHTML = PAGES.map(([id, l], i) => `<a href="#${id}"${i === page ? ' aria-current="page"' : ''}>${l}</a>`).join(''); }
+function show(i) { stop(); page = i; links(); VIEW[i](); document.title = i ? PAGES[i][1] + ' | NBA Value Model' : 'NBA Value Model'; scrollTo(0, 0); }
+const face = a => `translateZ(-420px) rotateY(${a}deg) translateZ(420px)`;
+async function go() {
+  const to = Math.max(0, PAGES.findIndex(p => '#' + p[0] === location.hash));
+  if (to === page || busy) return;
+  if (still.matches || !main.animate) { show(to); main.focus({preventScroll: true}); return; }
+  busy = true;
+  const dir = to > page ? 1 : -1; turns += dir; $('#ball').style.transform = `rotate(${turns * 360}deg)`;
+  const out = main.animate([{transform: face(0)}, {transform: face(-90 * dir)}], {duration: 280, easing: 'ease-in', fill: 'forwards'});
+  await out.finished; show(to);
+  const back = main.animate([{transform: face(90 * dir)}, {transform: face(0)}], {duration: 430, easing: 'cubic-bezier(.2,.8,.3,1)'});
+  out.cancel(); await back.finished; busy = false; main.focus({preventScroll: true}); go();
+}
+addEventListener('hashchange', go);
+main.addEventListener('input', e => {
+  if (e.target.id === 'date') { stop(); S.d = +e.target.value; draw(); }
+  if (e.target.id === 'q') { S.q = e.target.value; players(); }
+});
+main.addEventListener('change', e => {
+  if (e.target.id === 'team') { S.team = e.target.value; draw(); }
+  if (e.target.id === 'season') { stop(); S.season = e.target.value; S.d = last(); draw(); }
+  if (e.target.id === 'role') { S.role = e.target.selectedIndex ? e.target.value : ''; players(); }
+});
+main.addEventListener('click', e => {
+  const b = e.target.closest('button'), r = e.target.closest('tr[data-t]');
+  if (b?.dataset.s) { S.sort = b.dataset.s; standings(); $(`[data-s="${S.sort}"]`).focus(); }
+  else if (b?.dataset.p) { S.pdir = S.psort === b.dataset.p ? -S.pdir : 1; S.psort = b.dataset.p; players(); $(`[data-p="${S.psort}"]`).focus(); }
+  else if (r) { S.team = r.dataset.t; $('#team').value = S.team; draw(); $('#hc').scrollIntoView({block: 'center', behavior: still.matches ? 'auto' : 'smooth'}); }
+  else if (b?.id === 'play') {
+    if (timer) return stop();
+    if (S.d >= last()) S.d = 0;
+    b.textContent = 'Pause'; draw();
+    timer = setInterval(() => { if (S.d >= last()) return stop(); S.d++; draw(); }, 60);
+  }
+});
+fetch('data.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => {
+  D = d; S.season = D.now; S.d = last();
+  show(Math.max(0, PAGES.findIndex(p => '#' + p[0] === location.hash)));
+}).catch(err => { console.error(err); $('#wait').textContent = location.protocol === 'file:' ? 'Open this page through a local server so it can read data.json.' : 'The predictions did not load. Refresh the page to try again.'; });
+}
+</script>
+</body>
+</html>
