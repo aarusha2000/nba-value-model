@@ -94,9 +94,9 @@ tr[data-t]{cursor:pointer}tr[data-t]:hover td,tr.on td{background:#161616}
 </head>
 <body>
 <script>
-/* Shot clock: 24 to 0 in a second and a half, first visit only. Click or press a key to skip. Add ?clock to the address to see it again. */
+/* Shot clock: 24 to 0 in a second and a half, once per visit. Click or press a key to skip. Add ?clock to the address to see it again. */
 (() => {
-  let seen = false; try { seen = localStorage.getItem('tipoff-clock'); localStorage.setItem('tipoff-clock', '1'); } catch (e) {}
+  let seen = false; try { seen = sessionStorage.getItem('tipoff-clock'); sessionStorage.setItem('tipoff-clock', '1'); } catch (e) {}
   const again = new URLSearchParams(location.search).has('clock');
   if ((seen && !again) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const SEG = ['12,0 88,0 74,14 26,14', '92,4 92,84 85,90 78,82 78,18', '92,96 92,176 78,162 78,98 85,90', '12,180 88,180 74,166 26,166', '8,96 15,90 22,98 22,162 8,176', '8,4 22,18 22,82 15,90 8,84', '19,90 27,83 73,83 81,90 73,97 27,97'];
