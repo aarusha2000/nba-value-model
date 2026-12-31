@@ -28,6 +28,9 @@ DATA = HERE / "docs" / "data.json"
 SETTINGS = Path.home() / ".tipoff.json"                       # Databricks address and last refresh, kept off GitHub
 AGENT = Path.home() / "Library" / "LaunchAgents" / "com.tipoff.refresh.plist"
 LOG = Path.home() / "Library" / "Logs" / "tipoff-refresh.log"
+RUN_FOLDER = "tipoff-refresh"                                 # a separate Databricks folder just for these runs
+NOTEBOOKS = {"01_bronze_load.ipynb": "PYTHON", "03_silver.ipynb": "SQL", "04_gold.ipynb": "SQL", "06_impact_model.ipynb": "PYTHON",
+             "13_on_off.ipynb": "PYTHON", "08_value_model.ipynb": "PYTHON", "11_daily_predictions.ipynb": "PYTHON", "14_refresh.py": "PYTHON"}
 VOLUME = "/Volumes/workspace/nba/raw"
 DAYS_BETWEEN = 7
 
@@ -63,17 +66,20 @@ def connect():
     return w
 
 
-def update_git_folder(w):
-    """Find the project's Git folder in Databricks and bring it up to date with GitHub."""
-    home = f"/Users/{w.current_user.me().user_name}"
-    repo = next((r for r in w.repos.list(path_prefix=home) if (r.url or "").removesuffix(".git").endswith("/nba-value-model")), None)
-    if repo is None:
-        raise RuntimeError("Could not find the nba-value-model Git folder in Databricks")
-    try:
-        w.repos.update(repo.id, branch="main")
-    except Exception as err:
-        raise RuntimeError(f"Databricks could not pull from GitHub. Commit or discard the changes in the Git folder there, then rerun. ({err})")
-    return repo.path
+def send_notebooks(w):
+    """Copy the notebooks from this folder to their own folder in Databricks, so the run always uses the latest ones."""
+    from databricks.sdk.service.workspace import ImportFormat
+
+    folder = f"/Users/{w.current_user.me().user_name}/{RUN_FOLDER}"
+    w.workspace.mkdirs(folder)
+    for file, language in NOTEBOOKS.items():
+        w.workspace.upload(f"{folder}/{file}", (HERE / file).read_bytes(), format=ImportFormat.AUTO, overwrite=True)
+        name = file.rsplit(".", 1)[0]
+        copy = w.workspace.get_status(f"{folder}/{name}")
+        if copy.object_type.value != "NOTEBOOK" or copy.language.value != language:
+            raise RuntimeError(f"{name} arrived in Databricks as {copy.object_type.value} ({copy.language}), expected a {language} notebook")
+    print(f"sent {len(NOTEBOOKS)} notebooks to {folder}")
+    return folder
 
 
 def run_notebook(w, folder):
@@ -109,13 +115,13 @@ def check(new, old):
 
 
 def refresh():
-    from databricks.sdk.service.workspace import ExportFormat, ImportFormat
+    from databricks.sdk.service.workspace import ExportFormat
 
     import refresh_season
 
     w = connect()
     git("pull", "--ff-only")
-    folder = update_git_folder(w)
+    folder = send_notebooks(w)
 
     refresh_season.main()
     for name in refresh_season.FILES:
@@ -123,13 +129,8 @@ def refresh():
             w.files.upload(f"{VOLUME}/{name}.csv", file, overwrite=True)
         print("uploaded", name)
 
-    remote = f"{folder}/docs/data.json"
-    original = w.workspace.download(remote, format=ExportFormat.AUTO).read()
-    try:
-        summary = run_notebook(w, folder)
-        fresh = w.workspace.download(remote, format=ExportFormat.AUTO).read()
-    finally:                                                  # put the old file back so the Git folder has nothing to commit
-        w.workspace.upload(remote, original, format=ImportFormat.AUTO, overwrite=True)
+    summary = run_notebook(w, folder)
+    fresh = w.workspace.download(f"{folder}/docs/data.json", format=ExportFormat.AUTO).read()
 
     new = json.loads(fresh)
     git("pull", "--ff-only")                                  # the daily update may have pushed while we waited
