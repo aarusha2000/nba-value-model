@@ -162,6 +162,5 @@ Think I'm wrong about your favorite player? Email me at [aaarun@unc.edu](mailto:
 - Salaries from ESPN and [Basketball-Reference](https://www.basketball-reference.com/)
 - Vegas win totals from Basketball-Reference
 - Daily scores from ESPN
-- README layout from [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
 
 Not affiliated with the NBA.
