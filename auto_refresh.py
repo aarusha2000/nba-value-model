@@ -66,15 +66,33 @@ def connect():
     return w
 
 
+def sql_source(path):
+    """A SQL notebook in Databricks' plain-text format. Its .ipynb version arrives labeled as Python."""
+    cells = []
+    for cell in json.loads(path.read_text())["cells"]:
+        text = "".join(cell["source"]).strip("\n")
+        if cell["cell_type"] == "markdown":
+            text = "%md\n" + text
+        if text.startswith("%"):
+            text = "\n".join("-- MAGIC " + line for line in text.split("\n"))
+        cells.append(text)
+    return ("-- Databricks notebook source\n" + "\n\n-- COMMAND ----------\n\n".join(cells) + "\n").encode()
+
+
 def send_notebooks(w):
     """Copy the notebooks from this folder to their own folder in Databricks, so the run always uses the latest ones."""
-    from databricks.sdk.service.workspace import ImportFormat
+    from databricks.sdk.service.workspace import ImportFormat, Language
 
     folder = f"/Users/{w.current_user.me().user_name}/{RUN_FOLDER}"
     w.workspace.mkdirs(folder)
     for file, language in NOTEBOOKS.items():
-        w.workspace.upload(f"{folder}/{file}", (HERE / file).read_bytes(), format=ImportFormat.AUTO, overwrite=True)
         name = file.rsplit(".", 1)[0]
+        if language == "SQL":
+            if name in {o.path.rsplit("/", 1)[-1] for o in w.workspace.list(folder)}:
+                w.workspace.delete(f"{folder}/{name}")          # an old copy could keep the wrong language
+            w.workspace.upload(f"{folder}/{name}", sql_source(HERE / file), format=ImportFormat.SOURCE, language=Language.SQL)
+        else:
+            w.workspace.upload(f"{folder}/{file}", (HERE / file).read_bytes(), format=ImportFormat.AUTO, overwrite=True)
         copy = w.workspace.get_status(f"{folder}/{name}")
         if copy.object_type.value != "NOTEBOOK" or copy.language.value != language:
             raise RuntimeError(f"{name} arrived in Databricks as {copy.object_type.value} ({copy.language}), expected a {language} notebook")
